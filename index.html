@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>DiveIn | Kigali Insight Exchange</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="manifest" href="manifest.json">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800&display=swap');
+        
+        :root { --indigo-primary: #6366f1; --slate-deep: #0f172a; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: #fafafa; color: var(--slate-deep); margin: 0; -webkit-font-smoothing: antialiased; }
+        h1, h2, .serif { font-family: 'Playfair Display', serif; }
+
+        /* Smooth UI Transitions */
+        .fade-in { animation: fadeIn 0.5s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Custom Logo Container */
+        .logo-wrap { width: 48px; height: 48px; background: var(--indigo-primary); border-radius: 14px; display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 15px -3px rgba(99, 102, 241, 0.3); }
+
+        /* Conducive Input Styling */
+        .input-group input, .input-group textarea {
+            width: 100%; padding: 18px 22px; background: #fff; border: 1px solid #eef2f6; border-radius: 20px; outline: none; transition: all 0.3s ease; font-size: 14px;
+        }
+        .input-group input:focus { border-color: var(--indigo-primary); box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.08); }
+
+        /* Premium Floating Cards */
+        .insight-card { 
+            background: white; border-radius: 34px; padding: 32px; border: 1px solid rgba(241, 245, 249, 0.8); 
+            box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.02); margin-bottom: 24px; transition: 0.3s;
+        }
+        .insight-card:hover { transform: translateY(-2px); box-shadow: 0 12px 30px -5px rgba(15, 23, 42, 0.04); }
+
+        /* Floating Action Button */
+        #fab { 
+            position: fixed; bottom: 32px; right: 24px; width: 68px; height: 68px; background: var(--slate-deep); 
+            color: white; border-radius: 24px; display: flex; align-items: center; justify-content: center; 
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2); border: none; cursor: pointer; z-index: 100;
+        }
+
+        .category-tag { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; color: var(--indigo-primary); background: rgba(99, 102, 241, 0.08); padding: 4px 10px; border-radius: 8px; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body class="max-w-md mx-auto">
+
+    <div id="authContainer" class="fixed inset-0 bg-white z-[1000] p-8 flex flex-col justify-center items-center text-center">
+        <div id="welcomeView" class="fade-in w-full">
+            <div class="logo-wrap mx-auto mb-8">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M4 19V5C4 3.89543 4.89543 3 6 3H12V21H6C4.89543 21 4 20.1046 4 19Z" fill="white" fill-opacity="0.4"/>
+                    <path d="M12 21H18C19.1046 21 20 20.1046 20 19V9H12V21Z" fill="white"/>
+                    <path d="M12 9H20V5C20 3.89543 19.1046 3 18 3H12V9Z" fill="white" fill-opacity="0.7"/>
+                </svg>
+            </div>
+            <h1 class="text-4xl font-extrabold mb-4 tracking-tight">DiveIn Kigali</h1>
+            <p class="text-slate-500 text-sm mb-12 leading-relaxed px-4">The exclusive space for constructive insights and deep architectural dialogue within the Kigali Core.</p>
+            <div class="space-y-3 w-full">
+                <button onclick="showAuth('signup')" class="w-full py-5 bg-slate-900 text-white rounded-2xl font-bold text-sm shadow-xl">Join the Exchange</button>
+                <button onclick="showAuth('login')" class="w-full py-5 bg-slate-50 text-slate-500 rounded-2xl font-bold text-sm">Welcome Back</button>
+            </div>
+        </div>
+
+        <div id="formView" class="hidden fade-in w-full text-left">
+            <button onclick="resetAuth()" class="mb-8 text-slate-400 font-bold text-xs flex items-center gap-2"><i data-lucide="arrow-left" class="w-4 h-4"></i> Back</button>
+            <h2 id="formTitle" class="text-3xl font-extrabold mb-2">Create Account</h2>
+            <p id="formSub" class="text-slate-400 text-sm mb-10">Secure your spot in the Kigali Core.</p>
+            
+            <div class="input-group space-y-3">
+                <input type="text" id="authName" placeholder="Username (e.g. @geekflorent)" class="hidden">
+                <input type="email" id="authEmail" placeholder="Email Address">
+                <input type="password" id="authPass" placeholder="Password">
+            </div>
+
+            <button onclick="runAuth()" id="submitBtn" class="w-full py-5 bg-indigo-600 text-white rounded-2xl font-bold text-sm mt-8 shadow-lg shadow-indigo-100">Establish Connection</button>
+        </div>
+    </div>
+
+    <div id="mainApp" class="hidden">
+        <header class="p-6 bg-white/80 backdrop-blur-md sticky top-0 z-[50] border-b border-slate-50 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="logo-wrap !w-10 !h-10 !shadow-none !rounded-xl">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 19V5C4 3.89543 4.89543 3 6 3H12V21H6C4.89543 21 4 20.1046 4 19Z" fill="white" fill-opacity="0.4"/><path d="M12 21H18C19.1046 21 20 20.1046 20 19V9H12V21Z" fill="white"/><path d="M12 9H20V5C20 3.89543 19.1046 3 18 3H12V9Z" fill="white" fill-opacity="0.7"/></svg>
+                </div>
+                <h1 class="text-2xl font-extrabold tracking-tighter">DiveIn</h1>
+            </div>
+            <button onclick="handleLogout()" class="w-10 h-10 rounded-xl border border-slate-100 flex items-center justify-center text-slate-300 hover:text-red-400 transition-colors">
+                <i data-lucide="log-out" class="w-4 h-4"></i>
+            </button>
+        </header>
+
+        <main id="insightFeed" class="p-6 pb-32">
+            </main>
+
+        <button id="fab" onclick="toggleModal(true)">
+            <i data-lucide="plus" class="w-8 h-8"></i>
+        </button>
+    </div>
+
+    <div id="postModal" class="fixed inset-0 bg-slate-950/40 backdrop-blur-sm z-[2000] hidden flex items-end">
+        <div class="bg-white w-full p-10 rounded-t-[40px] shadow-2xl">
+            <div class="w-12 h-1.5 bg-slate-100 rounded-full mx-auto mb-10"></div>
+            <h2 class="text-3xl font-extrabold mb-2">New Insight</h2>
+            <p class="text-slate-400 text-sm mb-10">Contribute a constructive thought to the collective.</p>
+            
+            <div class="input-group space-y-4">
+                <input type="text" id="postTitle" placeholder="The Core Concept (Title)" class="font-bold">
+                <textarea id="postContent" placeholder="Describe the solution or insight..." rows="4"></textarea>
+            </div>
+            
+            <div class="flex gap-3 mt-10">
+                <button onclick="toggleModal(false)" class="flex-1 py-5 bg-slate-50 text-slate-400 font-bold rounded-2xl">Cancel</button>
+                <button onclick="launchInsight()" class="flex-1 py-5 bg-indigo-600 text-white font-bold rounded-2xl shadow-lg shadow-indigo-100">Launch</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Supabase Init
+        const _supabase = supabase.createClient('https://qaxedbrqdegvmjtmlxvj.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFheGVkYnJxZGVndm1qdG1seHZqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU1NTU0MzIsImV4cCI6MjA5MTEzMTQzMn0.EIJw7meE0EwMv_k2wyWcdeUdKITqGbBu6JrAgQbdwY8');
+        
+        let authMode = 'signup';
+        let user = null;
+
+        // Auth Navigation
+        function showAuth(mode) {
+            authMode = mode;
+            document.getElementById('welcomeView').classList.add('hidden');
+            document.getElementById('formView').classList.remove('hidden');
+            document.getElementById('formTitle').innerText = mode === 'signup' ? "Create Account" : "Welcome Back";
+            document.getElementById('authName').classList.toggle('hidden', mode !== 'signup');
+            document.getElementById('submitBtn').innerText = mode === 'signup' ? "Establish Connection" : "Dive In";
+            lucide.createIcons();
+        }
+
+        function resetAuth() {
+            document.getElementById('formView').classList.add('hidden');
+            document.getElementById('welcomeView').classList.remove('hidden');
+        }
+
+        function toggleModal(show) {
+            document.getElementById('postModal').classList.toggle('hidden', !show);
+            document.getElementById('postModal').classList.toggle('flex', show);
+        }
+
+        // Logic
+        async function runAuth() {
+            const email = document.getElementById('authEmail').value;
+            const pass = document.getElementById('authPass').value;
+            const name = document.getElementById('authName').value;
+
+            if (authMode === 'signup') {
+                const { error } = await _supabase.auth.signUp({ email, password: pass, options: { data: { display_name: name } } });
+                if (error) alert(error.message); else alert("Check email or try logging in!");
+            } else {
+                const { error } = await _supabase.auth.signInWithPassword({ email, password: pass });
+                if (error) alert(error.message); else checkSession();
+            }
+        }
+
+        async function checkSession() {
+            const { data } = await _supabase.auth.getUser();
+            if (data?.user) {
+                user = data.user;
+                document.getElementById('authContainer').classList.add('hidden');
+                document.getElementById('mainApp').classList.remove('hidden');
+                refreshFeed();
+            }
+        }
+
+        async function handleLogout() {
+            await _supabase.auth.signOut();
+            window.location.reload();
+        }
+
+        async function refreshFeed() {
+            const { data } = await _supabase.from('threads').select('*').order('created_at', { ascending: false });
+            const feed = document.getElementById('insightFeed');
+            feed.innerHTML = data.map(t => `
+                <div class="insight-card fade-in">
+                    <div class="flex items-center gap-3 mb-6">
+                        <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center font-bold text-xs">
+                            ${(t.author_username || 'A')[0].toUpperCase()}
+                        </div>
+                        <div>
+                            <p class="text-[11px] font-extrabold text-slate-900 leading-none">@${t.author_username || 'diver'}</p>
+                            <p class="text-[9px] text-slate-400 font-bold mt-1 uppercase tracking-tighter">${new Date(t.created_at).toLocaleDateString()}</p>
+                        </div>
+                    </div>
+                    <h3 class="serif text-2xl mb-2 text-slate-950 tracking-tight leading-tight">${t.title}</h3>
+                    <p class="text-sm text-slate-500 leading-relaxed">${t.content}</p>
+                    <div class="mt-8 pt-6 border-t border-slate-50 flex items-center justify-between">
+                        <span class="category-tag">General Insight</span>
+                        <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-200"></i>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        async function launchInsight() {
+            const title = document.getElementById('postTitle').value;
+            const content = document.getElementById('postContent').value;
+            const username = user.user_metadata.display_name || 'Anonymous';
+            
+            const { error } = await _supabase.from('threads').insert([{ title, content, author_username: username, reactions: {supports: 0} }]);
+            if (!error) {
+                toggleModal(false);
+                document.getElementById('postTitle').value = '';
+                document.getElementById('postContent').value = '';
+                refreshFeed();
+            }
+        }
+
+        checkSession();
+        lucide.createIcons();
+    </script>
+</body>
+</html>
