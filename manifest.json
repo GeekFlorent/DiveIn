@@ -1,0 +1,17 @@
+{
+  "name": "DiveIn Kigali",
+  "short_name": "DiveIn",
+  "description": "Constructive Insight Exchange for Kigali",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "https://img.icons8.com/fluency/512/d.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
